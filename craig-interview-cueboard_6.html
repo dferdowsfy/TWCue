@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>Craig Stanley — Cue Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#faf8f4;
+    --panel:#ffffff;
+    --line:#ddd8ce;
+    --ink:#1c1a16;
+    --dim:#7a756b;
+    --fullsize:16px;
+    --core:#a06a00;   --core-bg:#f6ead0;
+    --scen:#0b6e62;   --scen-bg:#d9ede9;
+    --story:#a13c26;  --story-bg:#f5e0da;
+    --tact:#5643a8;   --tact-bg:#e6e1f5;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:var(--paper) !important;color-scheme:light}
+  body{color:var(--ink);font-family:'Manrope',sans-serif;display:flex;flex-direction:column;overflow:hidden}
+  header{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:12px 20px 10px;border-bottom:2px solid var(--ink);
+    background:var(--paper);flex-shrink:0;
+  }
+  header h1{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;letter-spacing:.04em}
+  header .meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);letter-spacing:.06em}
+  .fontctl{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .fontctl span{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:.1em}
+  .fontctl button{
+    width:34px;height:30px;border:1.5px solid var(--ink);border-radius:8px;
+    background:var(--panel);color:var(--ink);cursor:pointer;
+    font-family:'Manrope',sans-serif;font-weight:800;font-size:14px;
+  }
+  .fontctl button:active{background:var(--ink);color:var(--paper)}
+  .wrap{display:flex;flex:1;min-height:0;background:var(--paper)}
+  nav{
+    width:240px;flex-shrink:0;border-right:1px solid var(--line);
+    overflow-y:auto;padding:10px 0 100px;background:var(--paper);
+  }
+  nav .grp{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;
+    color:var(--dim);text-transform:uppercase;padding:16px 18px 6px;
+  }
+  nav button{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:none;border:none;cursor:pointer;padding:9px 18px;color:var(--ink);
+    font-family:'Manrope',sans-serif;font-size:13.5px;font-weight:700;
+    border-left:4px solid transparent;
+  }
+  nav button .key{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--dim);min-width:14px}
+  nav button .pill-label{display:none}
+  nav button:hover{background:rgba(0,0,0,.045)}
+  nav button.active{background:var(--abg);border-left-color:var(--accent)}
+  nav button.active .key{color:var(--accent);font-weight:500}
+  main{flex:1;min-width:0;overflow-y:auto;padding:24px 34px 130px;background:var(--paper)}
+  .eyebrow{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);background:var(--abg);padding:4px 10px;border-radius:4px;margin-bottom:10px;
+  }
+  main h2{
+    font-family:'Space Grotesk',sans-serif;font-size:clamp(21px,3vw,28px);
+    font-weight:700;line-height:1.15;margin-bottom:18px;max-width:760px;
+  }
+  ul.cues{list-style:none;max-width:760px}
+  ul.cues li{
+    position:relative;padding:0 0 0 26px;margin-bottom:13px;
+    font-size:clamp(16px,1.8vw,19px);font-weight:700;line-height:1.42;
+  }
+  ul.cues li::before{
+    content:"";position:absolute;left:0;top:.55em;
+    width:13px;height:4px;border-radius:2px;background:var(--accent);
+  }
+  ul.cues li em{font-style:normal;color:var(--accent);background:var(--abg);border-radius:3px;padding:0 3px}
+  details{max-width:760px;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+  summary{
+    cursor:pointer;list-style:none;
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:8px;
+  }
+  summary::before{content:"+";color:var(--accent);font-size:14px}
+  details[open] summary::before{content:"–"}
+  summary:hover{color:var(--ink)}
+  details p{margin-top:12px;font-size:var(--fullsize);font-weight:500;line-height:1.7;color:#4a453d;white-space:pre-line}
+  details p b{font-weight:800;color:var(--ink);background:var(--abg);border-radius:3px;padding:0 3px}
+  footer{
+    position:fixed;left:0;right:0;bottom:0;padding:24px 16px 14px;
+    background:linear-gradient(to top, var(--paper) 65%, transparent);
+    display:flex;justify-content:center;pointer-events:none;
+  }
+  footer .strip{
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.08em;
+    color:var(--paper);background:var(--ink);border-radius:999px;padding:10px 22px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96%;
+  }
+  footer .strip b{color:#f3c96b;font-weight:500}
+  @media (max-width:760px){
+    .wrap{flex-direction:column}
+    header{padding:10px 14px 8px}
+    nav{
+      width:100%;display:flex;flex-wrap:wrap;overflow:visible;
+      border-right:none;border-bottom:1px solid var(--line);
+      padding:8px 10px 10px;gap:6px;
+    }
+    nav .grp{display:none}
+    nav button{
+      width:auto;flex:0 0 auto;
+      border:1.5px solid var(--accent);border-radius:999px;
+      padding:7px 12px;font-size:12.5px;background:var(--panel);
+    }
+    nav button .full-label{display:none}
+    nav button .pill-label{display:inline}
+    nav button .key{display:none}
+    nav button.active{background:var(--abg)}
+    main{padding:18px 16px 130px}
+    ul.cues li{font-size:15.5px;margin-bottom:11px}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    main .fade{animation:fade .18s ease}
+    @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  }
+  nav button:focus-visible,summary:focus-visible,.fontctl button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>CRAIG STANLEY · RMD AMERICAS</h1>
+  <span class="meta">TUE JUL 7 · 2:00 PM EST</span>
+  <span class="meta" id="syncstate" style="font-weight:500">LOCAL</span>
+  <div class="fontctl">
+    <span>TEXT</span>
+    <button id="fminus" aria-label="Smaller text">A−</button>
+    <button id="fplus" aria-label="Larger text">A+</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav id="rail"></nav>
+  <main id="panel"></main>
+</div>
+
+<footer>
+  <div class="strip"><b>PEER, NOT APPLICANT</b> · PAUSE IS POWER · JUDGMENT, NOT PROOF</div>
+</footer>
+
+<script>
+const GROUPS = [
+  {name:"CORE NARRATIVE", color:"var(--core)", bg:"var(--core-bg)", items:[
+    {key:"1", pill:"Why TW", title:"Why Thoughtworks — say it early", bullets:[
+      "Founder mindset → enterprise scale",
+      "TW = <em>commercial growth + technical credibility</em> combined",
+      "\u201cI want to bring that mindset to <em>building</em> the Americas practice\u201d",
+      "Intent, not admiration. Deliver unprompted."],
+      full:"I've always operated with a <b>founder mindset</b> — building businesses, scaling teams, and turning emerging technology into <b>commercial outcomes</b>. What excites me about Thoughtworks is the opportunity to combine <b>real commercial growth with deep technical credibility</b>. I've spent my career bridging technology and business outcomes at scale, and that's a combination Thoughtworks has always been known for. <b>I want to bring that same mindset to building and growing the Americas Data & AI practice.</b>"},
+    {key:"2", pill:"P&L", title:"P&L ownership — most important", bullets:[
+      "Ownership mindset regardless of title — <em>zero hedging</em>",
+      "HealthStream: ~$30M business · ~$1M new biz/month",
+      "Founder: every decision, no one else accountable, own capital at risk",
+      "Deloitte: ~$80M scale — offerings, pursuits, margins, reusable assets",
+      "Close: founder ownership + large-scale building = what I bring"],
+      full:"I've consistently operated with a <b>full P&L ownership mindset</b> throughout my career, even when I didn't hold the formal title. At HealthStream as AVP/GM I had responsibility for approximately a <b>$30M business</b> — product strategy, commercial performance, partnerships, investment decisions — driving roughly <b>$1M in new business per month</b>. As a founder, I owned <b>every business decision</b>: pricing, customer acquisition, hiring, delivery economics, and where to invest limited capital. <b>No one else was responsible</b> for whether the business succeeded or failed. At Deloitte, I took the same approach — a key leader in scaling an AI capability into an <b>~$80M business</b>: shaping offerings, supporting major pursuits, improving delivery margins, and building <b>reusable assets that scale</b>. I treated that business <b>like it was mine</b>."},
+    {key:"3", pill:"Scale Q", title:"Scale question ($30M vs this role)", bullets:[
+      "\u201cIt's a fair question.\u201d Anchor on <em>$30M owned</em> — never name what you haven't done",
+      "Every role since: bigger scale, more complexity",
+      "Principles don't change with scale — <em>mechanics do</em>",
+      "Close: \u201cthe judgment required stays remarkably consistent\u201d",
+      "Calm. Matter-of-fact. Do NOT defend."],
+      full:"<b>It's a fair question.</b> The largest formal P&L I've owned was around <b>$30M</b>. However, every role since then has increased in both <b>scale and complexity</b> — from owning a full business as a founder, to building and influencing capabilities inside one of the largest consulting organizations in the world. What I've learned is that many <b>core leadership principles don't fundamentally change with scale</b>. You still have to build great leaders, make disciplined investment decisions, stay close to clients, and create an organization that performs without depending on any single person. The mechanics become more complex, but <b>the judgment required stays remarkably consistent</b>."},
+    {key:"4", pill:"People", title:"People leadership — multiplier", bullets:[
+      "Multiplier: amplify what people are exceptional at — don't clone yourself",
+      "PROOF: <em>50–70 practitioners upskilled</em> via AWS / Google / Anthropic",
+      "\u201cDeveloping people is an <em>investment decision</em>, not an HR program\u201d",
+      "Technical depth = trust with engineers · role ≠ lead engineer",
+      "~45 seconds. Then stop."],
+      full:"My philosophy is to be a <b>multiplier</b>. I don't try to make people work like me — I identify what they're <b>naturally exceptional at</b> and build an environment that amplifies it. I treat developing people as an <b>investment decision, not an HR program</b>: over the past few years I've upskilled roughly <b>50 to 70 practitioners</b> by bringing partner expertise from <b>AWS, Google, and Anthropic</b> into the organization — in a field moving this fast, a leader's first job is making sure the team compounds. I have enough <b>technical depth to sit with engineers</b> and understand their trade-offs — that credibility builds trust — but my role isn't lead engineer. It's setting <b>clear vision</b>, developing strong leaders around it, and building an organization that <b>thrives without depending on me</b> for every decision."},
+    {key:"5", pill:"Judgment", title:"The judgment line — his takeaway", bullets:[
+      "\u201cAs organizations grow, leadership becomes less about having every answer…",
+      "…and more about <em>consistently exercising good judgment</em>\u201d",
+      "Where to invest · which leaders to back · how to serve clients",
+      "\u201cThat's the transition I've been making my whole career\u201d"],
+      full:"As organizations grow, leadership becomes <b>less about having every answer</b> and more about <b>consistently exercising good judgment</b> — <b>where to invest</b>, <b>which leaders to back</b>, how to serve clients, and how to build an organization that <b>outperforms over time</b>. That's the transition I've been making throughout my career."},
+    {key:"6", pill:"Grow", title:"How do you grow a practice?", bullets:[
+      "Practices grow when <em>clients repeatedly choose them</em>",
+      "Offerings + consistent delivery + trusted leaders",
+      "Invest <em>ahead of demand</em> — don't chase it",
+      "Repeatable high-margin solutions · AI/works™ · continuous modernization",
+      "\u201cSustainable growth, not lumpy project revenue\u201d",
+      "Market: experimentation → <em>operationalization</em> — where TW wins"],
+      full:"I believe practices grow when <b>clients repeatedly choose them</b>. That comes from <b>differentiated offerings</b>, exceptional and consistent delivery, <b>leaders clients trust</b>, and <b>investing ahead of demand</b> rather than chasing it. My focus would be on building <b>repeatable, high-margin solutions</b> — particularly around <b>continuous modernization using AI/works™</b> — so account teams can sell with confidence and delivery teams can execute consistently. That's how you create <b>sustainable growth instead of lumpy project-based revenue</b>. The market is shifting from <b>experimentation to operationalization</b> — clients aren't asking whether to use AI, they're asking how to deploy it responsibly and create <b>measurable value</b>. That's exactly where Thoughtworks is differentiated."}
+  ]},
+  {name:"SCENARIOS", color:"var(--scen)", bg:"var(--scen-bg)", items:[
+    {key:"7", pill:"Flat market", title:"Underperforming market", bullets:[
+      "Diagnose first: flat because of <em>demand — or because of us?</em>",
+      "Look at: pipeline/win rates · lost-client feedback · leadership quality",
+      "Fix the biggest broken denominator · <em>don't break what's working</em>",
+      "Always name the tripwire: signal + timeline that proves you wrong",
+      "Shape: clarify → trade-off → <em>decide</em> → tripwire"],
+      full:"Before committing dollars, my first question is whether a market is flat <b>because of demand or because of us</b> — those lead to completely different investments. I'd look at <b>pipeline coverage and win rates</b>, what <b>lost clients</b> are telling us, and whether the leadership team there is <b>the team I'd hire today</b>. Sustained flatness in a large market is <b>rarely demand</b> — it's usually an <b>offering or leadership problem</b>. My bias is to <b>fix the largest broken market</b> rather than add fuel to one that's already growing — where things are working, my job is to <b>not break them</b>. And I always set a <b>tripwire</b> — a specific signal, on a specific timeline, that tells me my diagnosis was wrong."},
+    {key:"8", pill:"Big account", title:"Unprofitable / concentrated account", bullets:[
+      "Two problems: <em>margin</em> + <em>concentration</em> — the structure is your fault, not the client's",
+      "Mix, not rate: reshape delivery — don't discount again",
+      "Walk-away point decided <em>before</em> the negotiation",
+      "Durable fix = new logos reduce their leverage",
+      "\u201cA strategy problem wearing a pricing costume\u201d"],
+      full:"I'd separate two problems: <b>margin and concentration</b>. When one account is a large share of revenue, it has <b>pricing power over you</b> — a structural problem <b>you own</b>, not the client's fault. Near term, I <b>don't cut rates again</b>; I <b>reshape the account</b> — move commodity work to lower-cost delivery or exit it, concentrate senior people on work <b>the client can't get elsewhere</b>. Margin problems in big accounts are usually <b>mix problems, not rate problems</b>. I decide my <b>walk-away point before the negotiation</b>, not during it. The durable fix is pipeline — <b>every new logo reduces their leverage</b>. Heavy concentration is a <b>strategy problem wearing a pricing costume</b>."},
+    {key:"9", pill:"Missed #", title:"Leader who misses their number", bullets:[
+      "<em>People decisions are capital allocation</em>",
+      "Diagnose: market vs plan vs leader",
+      "Clear bar + short window (quarters, not years) + real support",
+      "If it doesn't turn — make the change, respectfully",
+      "Never let popularity mask underperformance"],
+      full:"<b>People decisions are capital allocation.</b> First: diagnosis — is it <b>the market, the plan, or the leader</b>? A well-liked leader who consistently misses usually signals strength in retention and a <b>gap in commercial spine</b> — and those need different fixes. Then I'm direct: <b>clear expectations</b>, a defined window measured in <b>quarters not years</b>, and <b>real support</b> to hit it. If it doesn't turn, I <b>make the change</b> and I do it <b>respectfully</b> — the team watching learns more from <b>how I handle it</b> than from the decision itself. What I won't do is let <b>popularity mask underperformance</b>."}
+  ]},
+  {name:"STORIES", color:"var(--story)", bg:"var(--story-bg)", items:[
+    {key:"q", pill:"Failure", title:"Executive failure — the AI bet", bullets:[
+      "Greenlit legacy-workflow AI bet — <em>underfunded + no decision rights</em>",
+      "Evaluated the opportunity, not our readiness",
+      "Stalled → scoped down by committee → killed late",
+      "Rule 1: <em>fund bets like bets</em> — underfunded bets cost credibility",
+      "Rule 2: match ambition to capability — scale ambition down or team up",
+      "Rule 3: settle decision rights + what's frozen BEFORE kickoff",
+      "Close: that discipline built the Deloitte platform. <em>Post-mortem, not confession.</em>"],
+      full:"I greenlit an AI initiative to automate a workflow in a legacy system — strong business case, viable technology. But I made <b>two leadership errors</b>. I <b>underinvested</b> — funded it as a side effort without the dedicated skills it required. And I <b>didn't secure decision rights up front</b> — too many stakeholders owned pieces of that system, and everyone had an opinion on what couldn't change. I evaluated the <b>opportunity but not our readiness</b>. The effort stalled, scope got <b>whittled down by committee</b>, and I stopped it <b>later than I should have</b>. Three rules came out of it: <b>fund bets like bets</b> — an underfunded strategic bet costs more than no bet, because you pay in <b>credibility</b>. <b>Match ambition to capability</b> — scale the ambition down or the team up, never let hope bridge the gap. And <b>settle decision rights before kickoff</b>. That discipline directly shaped how I ran the <b>Deloitte platform work</b> — and it's a big part of <b>why that scaled</b>."},
+    {key:"w", pill:"Numbers", title:"The numbers — cold", bullets:[
+      "<em>$30M</em> owned · <em>$1M/month</em> new business",
+      "<em>$80M</em> AI business scaled at Deloitte",
+      "<em>5,000+</em> users on the platform",
+      "<em>40%</em> cost reduction · <em>50%</em> effort reduction",
+      "<em>50–70</em> practitioners upskilled · 2 patents"],
+      full:"HealthStream: <b>~$30M business</b> owned as AVP/GM, roughly <b>$1M in new business per month</b>. Deloitte: key leader scaling an AI capability into an <b>~$80M business</b> — <b>5,000+ users</b>, <b>40% cost reduction</b>, <b>50% effort reduction</b>, consolidated fragmented AI efforts into one governed agentic platform. <b>50–70 practitioners upskilled</b> through AWS, Google, and Anthropic partnerships. <b>Two U.S. patents</b> in ML-driven applications."},
+    {key:"e", pill:"Why leave", title:"Why leave Deloitte now?", bullets:[
+      "\u201cI've built the capability and the client trust.",
+      "What the seat doesn't give me is <em>the mandate</em> — accountability for a business. This role does.\u201d",
+      "Two sentences. <em>Stop talking.</em>"],
+      full:"I've built the <b>capability</b> and the <b>client trust</b>. What the seat doesn't give me is <b>the mandate</b> — accountability for a business. <b>This role does.</b>"},
+    {key:"r", pill:"Influence", title:"Leading through influence", bullets:[
+      "Large orgs run on <em>influence, not authority</em> — core TW culture",
+      "Aligning people around a vision > relying on hierarchy",
+      "\u201cCapabilities repeatedly delivered across clients and industries\u201d"],
+      full:"One thing Deloitte has reinforced is that large organizations are built on <b>influence rather than authority</b>. Much of my success has come from <b>aligning people around a vision</b> rather than relying on organizational hierarchy — and building <b>capabilities that can be repeatedly delivered</b> across clients and industries."}
+  ]},
+  {name:"TACTICAL", color:"var(--tact)", bg:"var(--tact-bg)", items:[
+    {key:"t", pill:"Ask Craig", title:"Questions to ask Craig", bullets:[
+      "Existing accounts vs <em>new logos</em> — how do you balance right now?",
+      "What separates regional leaders who <em>succeed here</em> from those who don't?",
+      "Data & AI in the Americas in 3 years — what makes this hire the right one?",
+      "How do you and <em>Michael</em> split regional leadership vs service line? <em>(surfaces org structure)</em>",
+      "Pick 2–3. #3 gets him selling the vision to YOU."],
+      full:"1. How do you think about balancing growth in <b>existing accounts vs opening new logos</b> in the Americas right now?\n2. What separates the regional service line leaders who <b>succeed here</b> from those who don't?\n3. Where do you see <b>Data & AI in the Americas in three years</b>, and what would make you look back and say this hire was the right one?\n4. How do you and <b>Michael</b> think about the operating relationship between regional leadership and the service line?"}
+  ]}
+];
+
+const rail = document.getElementById('rail');
+const panel = document.getElementById('panel');
+const flat = [];
+
+GROUPS.forEach(g=>{
+  const lbl = document.createElement('div');
+  lbl.className='grp'; lbl.textContent=g.name;
+  rail.appendChild(lbl);
+  g.items.forEach(it=>{
+    it._color=g.color; it._bg=g.bg; it._grp=g.name;
+    const idx=flat.length; flat.push(it);
+    const b=document.createElement('button');
+    b.innerHTML='<span class="key">'+it.key.toUpperCase()+'</span><span class="full-label">'+it.title+'</span><span class="pill-label">'+it.pill+'</span>';
+    b.style.setProperty('--accent',g.color);
+    b.style.setProperty('--abg',g.bg);
+    b.onclick=()=>show(idx);
+    it._btn=b;
+    rail.appendChild(b);
+  });
+});
+
+function show(i){
+  const it=flat[i];
+  flat.forEach(x=>x._btn.classList.remove('active'));
+  it._btn.classList.add('active');
+  panel.style.setProperty('--accent',it._color);
+  panel.style.setProperty('--abg',it._bg);
+  panel.innerHTML='<div class="fade">'
+    +'<div class="eyebrow">'+it._grp+'</div>'
+    +'<h2>'+it.title+'</h2>'
+    +'<ul class="cues">'+it.bullets.map(b=>'<li>'+b+'</li>').join('')+'</ul>'
+    +'<details open><summary>Full answer</summary><p>'+it.full+'</p></details>'
+    +'</div>';
+  it._btn.scrollIntoView({block:'nearest',inline:'nearest'});
+  panel.scrollTop=0;
+}
+
+/* font size control */
+let fs = 16;
+function setFs(v){
+  fs = Math.min(26, Math.max(13, v));
+  document.documentElement.style.setProperty('--fullsize', fs+'px');
+}
+document.getElementById('fplus').onclick = ()=>setFs(fs+1.5);
+document.getElementById('fminus').onclick = ()=>setFs(fs-1.5);
+
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  const k=e.key.toLowerCase();
+  if(k==='+'||k==='='){setFs(fs+1.5);return;}
+  if(k==='-'||k==='_'){setFs(fs-1.5);return;}
+  const i=flat.findIndex(x=>x.key===k);
+  if(i>-1){show(i);return;}
+  if(e.key==='ArrowDown'||e.key==='ArrowRight'){const c=flat.findIndex(x=>x._btn.classList.contains('active'));show(Math.min(c+1,flat.length-1));e.preventDefault();}
+  if(e.key==='ArrowUp'||e.key==='ArrowLeft'){const c=flat.findIndex(x=>x._btn.classList.contains('active'));show(Math.max(c-1,0));e.preventDefault();}
+});
+
+show(0);
+
+/* ---------- Google Sheet sync ---------- */
+const SHEET_ID = "1mWDw0lRFsNED9yBvrF_fmKKxpisk5aJgDusB7UJxmng";
+const SHEET_CSV = "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv";
+
+function parseCSV(text){
+  const rows=[];let row=[],cur='',inQ=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(inQ){
+      if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else inQ=false; }
+      else cur+=c;
+    }else{
+      if(c==='"')inQ=true;
+      else if(c===','){row.push(cur);cur='';}
+      else if(c==='\n'){row.push(cur);cur='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[];}
+      else if(c!=='\r')cur+=c;
+    }
+  }
+  if(cur!==''||row.length){row.push(cur);if(row.some(x=>x.trim()!==''))rows.push(row);}
+  return rows;
+}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmtFull(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}
+function fmtBullet(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<em>$1</em>').replace(/\*(.+?)\*/g,'<em>$1</em>');}
+
+const GROUP_META = {
+  "CORE NARRATIVE":{color:"var(--core)",bg:"var(--core-bg)"},
+  "SCENARIOS":{color:"var(--scen)",bg:"var(--scen-bg)"},
+  "STORIES":{color:"var(--story)",bg:"var(--story-bg)"},
+  "TACTICAL":{color:"var(--tact)",bg:"var(--tact-bg)"}
+};
+const FALLBACK_META = {color:"var(--tact)",bg:"var(--tact-bg)"};
+
+/* JSONP-style loader via <script> tag — not subject to CORS, works from file:// */
+function loadSheetJSONP(){
+  return new Promise((resolve,reject)=>{
+    const prev = window.google;
+    let done = false;
+    window.google = {visualization:{Query:{setResponse:(resp)=>{
+      done = true;
+      window.google = prev;
+      script.remove();
+      resolve(resp);
+    }}}};
+    const script = document.createElement("script");
+    script.src = "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:json&headers=1&_="+Date.now();
+    script.onerror = ()=>{ if(done)return; window.google = prev; script.remove(); reject(new Error("blocked — check sheet sharing")); };
+    document.head.appendChild(script);
+    setTimeout(()=>{ if(!done){ window.google = prev; reject(new Error("timeout — check sheet sharing")); } }, 8000);
+  });
+}
+
+function gvizToRows(resp){
+  if(!resp || resp.status !== "ok" || !resp.table) throw new Error("sheet returned error");
+  const cols = resp.table.cols.map(c=>(c.label||"").trim());
+  const dataRows = resp.table.rows.map(r=>(r.c||[]).map(c=>c && c.v != null ? String(c.v) : ""));
+  if(cols.every(c=>c==="")) return dataRows;      /* first data row is header */
+  return [cols, ...dataRows];
+}
+
+async function syncFromSheet(){
+  try{
+    const rows = gvizToRows(await loadSheetJSONP());
+    if(rows.length<2) throw new Error("empty");
+    const header = rows[0].map(h=>h.trim().toLowerCase());
+    const col = n=>header.indexOf(n);
+    const gi=col("group"),ki=col("key"),pi=col("pill"),ti=col("title"),bi=col("bullets"),fi=col("full");
+    if([gi,ki,ti,bi,fi].some(x=>x<0)) throw new Error("missing columns");
+    const groupsMap = new Map();
+    rows.slice(1).forEach(r=>{
+      const gname=(r[gi]||"").trim().toUpperCase();
+      if(!gname||!r[ti])return;
+      if(!groupsMap.has(gname)){
+        const meta=GROUP_META[gname]||FALLBACK_META;
+        groupsMap.set(gname,{name:gname,color:meta.color,bg:meta.bg,items:[]});
+      }
+      groupsMap.get(gname).items.push({
+        key:(r[ki]||"").trim().toLowerCase(),
+        pill:(pi>-1?r[pi]:"")||r[ti],
+        title:r[ti],
+        bullets:(r[bi]||"").split("||").map(b=>fmtBullet(b.trim())).filter(Boolean),
+        full:fmtFull(r[fi]||"")
+      });
+    });
+    if(!groupsMap.size) throw new Error("no rows");
+    rebuild([...groupsMap.values()]);
+    document.getElementById("syncstate").textContent="SYNCED "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+    document.getElementById("syncstate").style.color="#0b6e62";
+  }catch(err){
+    document.getElementById("syncstate").textContent = "LOCAL — " + ((err&&err.message)||"not reachable");
+  }
+}
+
+function rebuild(groups){
+  rail.innerHTML=""; flat.length=0;
+  groups.forEach(g=>{
+    const lbl=document.createElement("div");
+    lbl.className="grp"; lbl.textContent=g.name;
+    rail.appendChild(lbl);
+    g.items.forEach(it=>{
+      it._color=g.color; it._bg=g.bg; it._grp=g.name;
+      const idx=flat.length; flat.push(it);
+      const b=document.createElement("button");
+      b.innerHTML='<span class="key">'+it.key.toUpperCase()+'</span><span class="full-label">'+it.title+'</span><span class="pill-label">'+it.pill+'</span>';
+      b.style.setProperty("--accent",g.color);
+      b.style.setProperty("--abg",g.bg);
+      b.onclick=()=>show(idx);
+      it._btn=b;
+      rail.appendChild(b);
+    });
+  });
+  show(0);
+}
+
+syncFromSheet();
+
+</script>
+</body>
+</html>
